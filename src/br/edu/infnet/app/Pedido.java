@@ -1,28 +1,41 @@
 package br.edu.infnet.app;
 import java.time.format.DateTimeFormatter;
 import java.time.LocalDateTime;
+import java.util.List;
 
-public class Pedido {
+public abstract class Pedido {
     private static int totalPedidosCriados = 0;
+    private static final List<String> CIDADES_ATENDIDAS = List.of(
+        "São Paulo", "Brasília", "Curitiba", "Rio de Janeiro", "Valparaíso de Goiás"    
+    );
     private String codigo;
     private double peso;
     private Endereco destino;
     private Prioridade prioridade;
-    private LocalDateTime criadoEm;
+    private LocalDateTime criadoEm; 
 
 
 
-public Pedido(String codigo, double peso, Endereco destino, Prioridade prioridade) {
+public Pedido(String codigo, double peso, Endereco destino, Prioridade prioridade) throws DestinoInvalidoException {
+    if(peso <=0 ){
+        throw new IllegalArgumentException("Peso inválido (" + peso + "kg).O Peso deve ser maior que zero.");
+    }
+
+    Endereco enderecoFinal = (destino != null) ? destino : new Endereco("Centro de Distribuição", "Brasília");
+    if(!CIDADES_ATENDIDAS.contains(enderecoFinal.getCidade())) {
+        throw new DestinoInvalidoException("A cidade " + enderecoFinal.getCidade() + "não está na rota de atendimento.");
+    }
+
     this.codigo = codigo;
-    this.peso = (peso > 0 ) ? peso: 0.1; // Peso fica positivo na criação
-    this.destino = (destino != null) ? destino : new Endereco("Endereço não informado", "Indefinida");
+    this.peso = peso;
+    this.destino = enderecoFinal;
     this.prioridade = (prioridade != null) ? prioridade : Prioridade.PADRAO;
     this.criadoEm = LocalDateTime.now();
     totalPedidosCriados ++;
 }
 
 // Delega para o principal com destino e prioridade padrão
-public Pedido(String codigo, double peso) {
+public Pedido(String codigo, double peso) throws DestinoInvalidoException {
     this(codigo, peso, new Endereco("Centro de Distribuição", "Brasília"), Prioridade.PADRAO);
 }
 
@@ -57,6 +70,8 @@ public Prioridade getPrioridade() {
 public LocalDateTime getCriadoEm() {
     return criadoEm;
 }
+// Contrato obrigatório para calcular todas as subclasses
+public abstract double calcularCustoTotal();
 
 public String obterResumo() {
     DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
